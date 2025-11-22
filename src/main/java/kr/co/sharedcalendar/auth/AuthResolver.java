@@ -3,7 +3,7 @@ package kr.co.sharedcalendar.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import kr.co.sharedcalendar.exception.UnauthorizedException;
-import kr.co.sharedcalendar.repository.IAuthRepository;
+import kr.co.sharedcalendar.repository.UserRepository;
 import org.springframework.core.MethodParameter;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -14,7 +14,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 @Service
 public class AuthResolver implements HandlerMethodArgumentResolver {
-    IAuthRepository repository;
+    UserRepository repository;
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {
@@ -31,7 +31,7 @@ public class AuthResolver implements HandlerMethodArgumentResolver {
         HttpServletRequest servletRequest = webRequest.getNativeRequest(HttpServletRequest.class);
         if (servletRequest == null) throw new UnauthorizedException();
         HttpSession session = servletRequest.getSession(false);
-        int userId = (Integer) session.getAttribute("user_id");
-        return repository.GetById(userId);
+        long userId = (Long) session.getAttribute("user_id");
+        return repository.findById(userId);
     }
 }

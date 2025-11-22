@@ -24,10 +24,8 @@ public class HelpController {
     @Operation(summary = "서버 상태 확인", description = "서버 상태를 확인한다.")
     @GetMapping("/health")
     public HealthResponse hello() {
-        return HealthResponse.builder()
-                .code(200)
-                .health(true)
-                .uptime(Duration.between(Instant.now(), bootAt))
-                .build();
+        return new HealthResponse(
+                200, true, Duration.between(Instant.now(), bootAt)
+        );
     }
 }
