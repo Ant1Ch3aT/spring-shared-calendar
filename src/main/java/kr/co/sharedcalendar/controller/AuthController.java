@@ -58,7 +58,7 @@ public class AuthController {
         SignInVo vo = new SignInVo(request.loginId(), request.loginPassword());
         Long userId = service.SignIn(vo);
         session.setAttribute(sessionId, userId);
-        return new BasicResponse(200, true);
+        return BasicResponse.successResponse;
     }
 
     @PostMapping("sign-up")
@@ -70,7 +70,7 @@ public class AuthController {
         SignUpVo vo = new SignUpVo(request.name(), request.loginId(), request.loginPassword());
         Long userId = service.SignUp(vo);
         session.setAttribute(sessionId, userId);
-        return new BasicResponse(200, true);
+        return BasicResponse.successResponse;
     }
 
     @PostMapping("logout")
@@ -78,7 +78,7 @@ public class AuthController {
     @ApiResponse(responseCode = "200", description = "회원가입 성공", content = @Content(schema = @Schema(implementation = BasicResponse.class)))
     public BasicResponse logout(HttpSession session) {
         session.removeAttribute(sessionId);
-        return new BasicResponse(200, true);
+        return BasicResponse.successResponse;
     }
 
     @GetMapping("@me")

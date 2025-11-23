@@ -1,8 +1,9 @@
 package kr.co.sharedcalendar.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
-import kr.co.sharedcalendar.response.DefaultErrorResponse;
-import kr.co.sharedcalendar.response.IErrorResponse;
+import kr.co.sharedcalendar.response.BasicResponse;
+import kr.co.sharedcalendar.service.IMockService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,8 +15,10 @@ import java.time.Duration;
 import java.time.Instant;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/help")
 public class HelpController {
+    private final IMockService mockService;
     private Instant bootAt;
 
     @EventListener(ApplicationReadyEvent.class)
@@ -40,13 +43,8 @@ public class HelpController {
 
     @Operation(summary = "샘플 데이터 생성", description = "샘플 데이터 생성.")
     @PostMapping("/mock")
-    public MockResponse mock() {
-        return new MockResponse(200, true);
-    }
-
-    public record MockResponse(
-            int code,
-            boolean health
-    ) {
+    public BasicResponse mock() {
+        mockService.run();
+        return BasicResponse.successResponse;
     }
 }

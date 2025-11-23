@@ -24,10 +24,11 @@ public class ScheduleEntity {
     @JoinColumn(name = "user_id", nullable = false)  // FK 이름
     private UserEntity user;
 
-    @OneToMany(mappedBy = "schedule", fetch = FetchType.LAZY)
+    @OneToMany(mappedBy = "schedule", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @Setter
     private List<ScheduleMemberEntity> members = new ArrayList<>();
 
-    @Column(length = 20, nullable = false)
+    @Column(length = 50, nullable = false)
     @Setter
     private String name;
 

@@ -173,7 +173,7 @@ public class ScheduleController {
     ) throws ScheduleNotFoundException {
         service.softDelete(user, id);
 
-        return new BasicResponse(200, true);
+        return BasicResponse.successResponse;
     }
 
     @PostMapping("{id}/restore")
