@@ -18,6 +18,8 @@ import kr.co.sharedcalendar.vo.SignUpVo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/auth")
@@ -32,6 +34,22 @@ public class AuthController {
     ) {
     }
 
+    public record SignUpRequest(
+            @Schema(example = "최선진") String name,
+            @Schema(example = "lupin") String loginId,
+            @Schema(example = "password1234") String loginPassword
+    ) {
+    }
+
+    public record UserResponse(@Schema(example = "200") int code, User user) { }
+    public record UserCollectResponse(@Schema(example = "200") int code, List<User> user) { }
+
+    public record User(Long id, @Schema(example = "최선진") String name, @Schema(example = "lupin") String loginId) {
+        public static User create(UserEntity entity) {
+            return new User(entity.getId(), entity.getName(), entity.getLoginId());
+        }
+    }
+
     @PostMapping("sign-in")
     @Operation(summary = "로그인", description = "로그인을 시도한다.")
     @ApiResponse(responseCode = "200", description = "로그인 성공", content = @Content(schema = @Schema(implementation = BasicResponse.class)))
@@ -41,13 +59,6 @@ public class AuthController {
         Long userId = service.SignIn(vo);
         session.setAttribute(sessionId, userId);
         return new BasicResponse(200, true);
-    }
-
-    public record SignUpRequest(
-            @Schema(example = "최선진") String name,
-            @Schema(example = "lupin") String loginId,
-            @Schema(example = "password1234") String loginPassword
-    ) {
     }
 
     @PostMapping("sign-up")
@@ -72,26 +83,25 @@ public class AuthController {
 
     @GetMapping("@me")
     @Operation(summary = "로그인된 회원 조회", description = "로그인된 회원 조회을 시도한다.")
-    @ApiResponse(responseCode = "200", description = "회원가입 성공", content = @Content(schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(schema = @Schema(implementation = UserResponse.class)))
     @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     public UserResponse me(@Auth UserEntity user) {
         return new UserResponse(
                 200,
-                new UserResponse.User(
-                        user.getId(),
-                        user.getLoginId()
-                )
+                User.create(user)
         );
     }
 
-    public record UserResponse(
-            @Schema(example = "200") int code,
-            User user
-    ) {
-        public record User(
-                Long id,
-                @Schema(example = "lupin") String loginId
-        ) {
-        }
+    @GetMapping
+    @Operation(summary = "회원 검색", description = "id 또는 이름이 q로 시작하는 회원을 30개 조회한다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(schema = @Schema(implementation = UserCollectResponse.class)))
+    public UserCollectResponse retrieve(@RequestParam(required = false) String q) {
+        return new UserCollectResponse(
+                200,
+                service.retrieve(q)
+                        .stream()
+                        .map(User::create)
+                        .toList()
+        );
     }
 }

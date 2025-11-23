@@ -1,5 +1,6 @@
 package kr.co.sharedcalendar.service;
 
+import jakarta.annotation.Nullable;
 import kr.co.sharedcalendar.entity.UserEntity;
 import kr.co.sharedcalendar.exception.DuplicateException;
 import kr.co.sharedcalendar.exception.LoginFailException;
@@ -8,12 +9,14 @@ import kr.co.sharedcalendar.vo.SignInVo;
 import kr.co.sharedcalendar.vo.SignUpVo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.List;
 import java.util.Objects;
 
 @RequiredArgsConstructor
@@ -43,6 +46,14 @@ public class AuthService implements IAuthService {
         if (!match(vo.loginPassword(), user.getLoginPassword())) throw new LoginFailException();
 
         return user.getId();
+    }
+
+    @Override
+    public List<UserEntity> retrieve(@Nullable String q) {
+        if (q == null)
+            return repository.findAll(PageRequest.of(0, 30));
+
+        return repository.findByLoginIdStartsWithOrNameStartsWith(q, q, PageRequest.of(0, 30));
     }
 
     private String createHash(String password)  {
