@@ -6,6 +6,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "schedule")
@@ -21,6 +23,9 @@ public class ScheduleEntity {
     @ManyToOne(optional = false)
     @JoinColumn(name = "user_id", nullable = false)  // FK 이름
     private UserEntity user;
+
+    @OneToMany(mappedBy = "schedule", fetch = FetchType.LAZY)
+    private List<ScheduleMemberEntity> members = new ArrayList<>();
 
     @Column(length = 20, nullable = false)
     @Setter

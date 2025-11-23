@@ -8,14 +8,24 @@ import kr.co.sharedcalendar.vo.ScheduleCreateVo;
 import kr.co.sharedcalendar.vo.ScheduleModifyVo;
 
 public interface IScheduleService {
-    ScheduleEntity findById(Long id) throws ScheduleNotFoundException;
+    ScheduleEntity findById(
+            Long id,
+            UserEntity user,
+            boolean throwIfIsNotOwner,
+            boolean throwIfIsDeleted
+    ) throws ScheduleNotFoundException;
+
     ScheduleEntity create(ScheduleCreateVo vo);
 
     ScheduleEntity modify(ScheduleModifyVo vo) throws ScheduleNotFoundException;
 
-    void softDelete(Long id) throws ScheduleNotFoundException;
+    void softDelete(
+            UserEntity user,
+            Long id) throws ScheduleNotFoundException;
 
-    ScheduleEntity restore(Long id) throws ScheduleNotFoundException;
+    ScheduleEntity restore(
+            UserEntity user,
+            Long id) throws ScheduleNotFoundException;
 
     ScheduleEntity invite(
             UserEntity owner,

@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import kr.co.sharedcalendar.auth.Auth;
 import kr.co.sharedcalendar.entity.ScheduleEntity;
+import kr.co.sharedcalendar.entity.ScheduleMemberEntity;
 import kr.co.sharedcalendar.entity.UserEntity;
 import kr.co.sharedcalendar.exception.ScheduleNotFoundException;
 import kr.co.sharedcalendar.exception.UnauthorizedException;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -25,9 +27,34 @@ import java.time.Instant;
 public class ScheduleController {
     private final IScheduleService service;
 
-    public record Schedule(String name, String description, Instant startAt, Instant endAt) {
+    public record Schedule(
+            @Schema(description = "일정에 초대받은사람") List<User> guests,
+            User owner,
+            String name,
+            String description,
+            Instant startAt,
+            Instant endAt
+    ) {
         public static Schedule create(ScheduleEntity entity) {
-            return new Schedule(entity.getName(), entity.getDescription(), entity.getStartAt(), entity.getEndAt());
+            return new Schedule(
+                    entity.getMembers()
+                            .stream()
+                            .map(User::create)
+                            .toList(),
+                    User.create(entity.getUser()),
+                    entity.getName(),
+                    entity.getDescription(), entity.getStartAt(), entity.getEndAt()
+            );
+        }
+    }
+
+    public record User(Long id, String loginId, String name) {
+        public static User create(ScheduleMemberEntity entity) {
+            return create(entity.getUser());
+        }
+
+        public static User create(UserEntity entity) {
+            return new User(entity.getId(), entity.getLoginId(), entity.getName());
         }
     }
 
@@ -42,9 +69,10 @@ public class ScheduleController {
     ) {
     }
 
-    public record SchedulePayloadRequest(@Schema(example = "기말고사") String name,
-                                         @Schema(example = "기말고사가 밉다. 그래도 하긴 해야지....") String description,
-                                         Instant startAt, Instant endAt) {
+    public record SchedulePayloadRequest(
+            @Schema(example = "기말고사") String name,
+            @Schema(example = "기말고사가 밉다. 그래도 하긴 해야지....") String description,
+            Instant startAt, Instant endAt) {
     }
 
     @PostMapping
@@ -70,8 +98,12 @@ public class ScheduleController {
     @Operation(summary = "조회", description = "ID로 일정을 조회한다.")
     @ApiResponse(responseCode = "200", description = "일정 조회 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 접근 불가능한 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
-    public ScheduleResponse find(@PathVariable Long id) throws ScheduleNotFoundException {
-        return new ScheduleResponse(200, Schedule.create(service.findById(id)));
+    public ScheduleResponse find(
+            @PathVariable Long id,
+            @Auth UserEntity user
+    ) throws ScheduleNotFoundException {
+        ScheduleEntity entity = service.findById(id, user, false, true);
+        return new ScheduleResponse(200, Schedule.create(entity));
     }
 
     @PostMapping("{id}")
@@ -99,8 +131,11 @@ public class ScheduleController {
     @Operation(summary = "삭제", description = "일정을 삭제한다.")
     @ApiResponse(responseCode = "200", description = "일정 삭제 성공", content = @Content(schema = @Schema(implementation = BasicResponse.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
-    public BasicResponse delete(@PathVariable Long id) throws ScheduleNotFoundException {
-        service.softDelete(id);
+    public BasicResponse delete(
+            @Auth UserEntity user,
+            @PathVariable Long id
+    ) throws ScheduleNotFoundException {
+        service.softDelete(user, id);
 
         return new BasicResponse(200, true);
     }
@@ -109,8 +144,11 @@ public class ScheduleController {
     @Operation(summary = "복구", description = "삭제된 일정을 복구한다.")
     @ApiResponse(responseCode = "200", description = "일정 복구 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
-    public ScheduleResponse restore(@PathVariable Long id) throws ScheduleNotFoundException {
-        ScheduleEntity entity = service.restore(id);
+    public ScheduleResponse restore(
+            @Auth UserEntity user,
+            @PathVariable Long id
+    ) throws ScheduleNotFoundException {
+        ScheduleEntity entity = service.restore(user, id);
         return new ScheduleResponse(200, Schedule.create(entity));
     }
 

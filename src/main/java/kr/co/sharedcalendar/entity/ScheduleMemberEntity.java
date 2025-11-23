@@ -33,7 +33,7 @@ public class ScheduleMemberEntity {
     private UserEntity user;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "schedule_id", nullable = false)  // FK 이름
+    @JoinColumn(name = "schedule_id", nullable = false)
     private ScheduleEntity schedule;
 
     @Column(nullable = false)

@@ -15,7 +15,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -25,13 +24,27 @@ public class ScheduleService implements IScheduleService {
     private final UserRepository userRepository;
 
     @Override
-    public ScheduleEntity findById(Long id) throws ScheduleNotFoundException {
+    public ScheduleEntity findById(
+            Long id,
+            UserEntity user,
+            boolean throwIfIsNotOwner,
+            boolean throwIfIsDeleted
+    ) throws ScheduleNotFoundException {
         ScheduleEntity entity = repository.findById(id).orElseThrow(() -> new ScheduleNotFoundException(id));
 
         // 논리적 삭제 된 경우
-        if (Objects.nonNull(entity.getDeletedAt())) throw new ScheduleNotFoundException(id);
+        if (throwIfIsDeleted && entity.getDeletedAt() != null) throw new ScheduleNotFoundException(id);
 
-        // todo 접근 가능 확인
+        // 소유자인 경우 접근 가능
+        if (entity.getUser().equals(user)) return entity;
+
+        if (throwIfIsNotOwner) throw new ScheduleNotFoundException(id);
+
+        // 게스트도 아닌경우 항상 접근 불가능
+        if (entity.getMembers()
+                .stream()
+                .noneMatch(member -> member.getUser().equals(user)))
+            throw new ScheduleNotFoundException(id);
 
         return entity;
     }
@@ -51,10 +64,7 @@ public class ScheduleService implements IScheduleService {
 
     @Override
     public ScheduleEntity modify(ScheduleModifyVo vo) throws ScheduleNotFoundException {
-        ScheduleEntity entity = findById(vo.scheduleId());
-
-        // 일정 소유자가 아니면 수정 불가
-        if (!entity.getUser().equals(vo.user())) throw new ScheduleNotFoundException(vo.scheduleId());
+        ScheduleEntity entity = findById(vo.scheduleId(), vo.user(), true, true);
 
         entity.setName(vo.name());
         entity.setDescription(vo.description());
@@ -65,11 +75,11 @@ public class ScheduleService implements IScheduleService {
     }
 
     @Override
-    public void softDelete(Long id) throws ScheduleNotFoundException {
-        ScheduleEntity entity = findById(id);
-
-        // 일정 소유자가 아니면 삭제 불가
-        if (!entity.getId().equals(id)) throw new ScheduleNotFoundException(id);
+    public void softDelete(
+            UserEntity user,
+            Long id
+    ) throws ScheduleNotFoundException {
+        ScheduleEntity entity = findById(id, user, true, true);
 
         entity.setDeletedAt(Instant.now());
 
@@ -77,11 +87,11 @@ public class ScheduleService implements IScheduleService {
     }
 
     @Override
-    public ScheduleEntity restore(Long id) throws ScheduleNotFoundException {
-        ScheduleEntity entity = repository.findById(id).orElseThrow(() -> new ScheduleNotFoundException(id));
-
-        // 일정 소유자가 아니면 복구 불가
-        if (!entity.getId().equals(id)) throw new ScheduleNotFoundException(id);
+    public ScheduleEntity restore(
+            UserEntity user,
+            Long id
+    ) throws ScheduleNotFoundException {
+        ScheduleEntity entity = findById(id, user, true, false);
 
         entity.setDeletedAt(null);
 
@@ -94,7 +104,7 @@ public class ScheduleService implements IScheduleService {
             Long id,
             Long guestUserId
     ) throws ScheduleNotFoundException, UserNotFoundException {
-        ScheduleEntity entity = findById(id);
+        ScheduleEntity entity = findById(id, owner, true, true);
 
         // 일정 소유자가 아니면 초대 불가
         if (!entity.getId().equals(id)) throw new ScheduleNotFoundException(id);
@@ -124,7 +134,7 @@ public class ScheduleService implements IScheduleService {
             Long id,
             Long guestUserId
     ) throws ScheduleNotFoundException, UserNotFoundException {
-        ScheduleEntity entity = findById(id);
+        ScheduleEntity entity = findById(id, owner, true, true);
 
         // 일정 소유자가 아니면 초대 회수 불가
         if (!entity.getId().equals(id)) throw new ScheduleNotFoundException(id);
