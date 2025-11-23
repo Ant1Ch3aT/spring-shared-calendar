@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 public class UserNotFoundException extends Exception implements IRenderable {
     private final Long id;
 
+    @Schema(name = "UserNotFoundExceptionResponse")
     public record Response(int code, Long id, @Schema(example = "사용자를 찾을 수 없습니다.") String message) implements IErrorResponse { }
 
     @Override

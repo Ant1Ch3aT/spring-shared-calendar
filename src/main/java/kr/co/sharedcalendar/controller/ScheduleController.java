@@ -16,9 +16,11 @@ import kr.co.sharedcalendar.service.IScheduleService;
 import kr.co.sharedcalendar.vo.ScheduleCreateVo;
 import kr.co.sharedcalendar.vo.ScheduleModifyVo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -38,7 +40,7 @@ public class ScheduleController {
     ) {
         public static Schedule create(ScheduleEntity entity) {
             return new Schedule(
-                    entity.getMembers()
+                    entity.getMembers() == null ? new ArrayList<>() : entity.getMembers()
                             .stream()
                             .map(User::create)
                             .toList(),
@@ -74,8 +76,8 @@ public class ScheduleController {
     @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     public ScheduleCollectResponse retrieve(
             @Auth UserEntity user,
-            @RequestParam @Schema(description = "startAt 보다 이후에 종료한 일정조회") Instant startAt,
-            @RequestParam @Schema(description = "endAt 보다 이전에 시작한 일정조회") Instant endAt
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Schema(example = "2025-11-01T00:00:00.000Z", description = "startAt 보다 이후에 종료한 일정조회") Instant startAt,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) @Schema(example = "2025-11-30T23:59:59.999Z", description = "endAt 보다 이전에 시작한 일정조회") Instant endAt
     ) {
         return new ScheduleCollectResponse(
                 200,

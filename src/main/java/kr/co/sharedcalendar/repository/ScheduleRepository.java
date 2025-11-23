@@ -16,7 +16,7 @@ public interface ScheduleRepository extends CrudRepository<ScheduleEntity, Long>
     @NonNull Optional<ScheduleEntity> findById(@NonNull Long id);
 
     @EntityGraph(attributePaths = {"members", "members.user"})
-    @NonNull List<ScheduleEntity> findByUserOrderByDeletedAtDesc(@NonNull UserEntity user);
+    @NonNull List<ScheduleEntity> findByUserAndDeletedAtIsNotNullOrderByIdDesc(@NonNull UserEntity user);
 
     @EntityGraph(attributePaths = {"members", "members.user"})
     @NonNull List<ScheduleEntity> findByStartAtBeforeAndEndAtAfterAndDeletedAtNullAndUser(

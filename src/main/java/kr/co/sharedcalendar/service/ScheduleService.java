@@ -1,5 +1,6 @@
 package kr.co.sharedcalendar.service;
 
+import jakarta.transaction.Transactional;
 import kr.co.sharedcalendar.entity.ScheduleEntity;
 import kr.co.sharedcalendar.entity.ScheduleMemberEntity;
 import kr.co.sharedcalendar.entity.UserEntity;
@@ -14,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import java.beans.Transient;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -33,13 +35,13 @@ public class ScheduleService implements IScheduleService {
             Instant endAt
     ) {
         List<ScheduleEntity> mySchedule = repository.findByStartAtBeforeAndEndAtAfterAndDeletedAtNullAndUser(
-                startAt,
                 endAt,
+                startAt,
                 user
         );
         List<ScheduleEntity> invitedSchedule = repository.findByStartAtBeforeAndEndAtAfterAndMembers_UserAndDeletedAtNull(
-                startAt,
                 endAt,
+                startAt,
                 user
         );
 
@@ -52,7 +54,7 @@ public class ScheduleService implements IScheduleService {
 
     @Override
     public List<ScheduleEntity> findDeletedAll(UserEntity user) {
-        return repository.findByUserOrderByDeletedAtDesc(user);
+        return repository.findByUserAndDeletedAtIsNotNullOrderByIdDesc(user);
     }
 
     @Override
@@ -161,6 +163,7 @@ public class ScheduleService implements IScheduleService {
     }
 
     @Override
+    @Transactional
     public ScheduleEntity revoke(
             UserEntity owner,
             Long id,
@@ -174,7 +177,7 @@ public class ScheduleService implements IScheduleService {
         // 본인은 초대 못함
         if (owner.getId().equals(guestUserId)) throw new UserNotFoundException(guestUserId);
 
-        memberRepository.deleteByUserIdAndScheduleId(id, guestUserId);
+        memberRepository.deleteByUserIdAndScheduleId(guestUserId, id);
 
         return entity;
     }

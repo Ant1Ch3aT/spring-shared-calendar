@@ -10,6 +10,7 @@ public class InvalidRequestException extends Exception implements IRenderable {
     private String message;
     private String field;
 
+    @Schema(name = "InvalidRequestExceptionResponse")
     public record Response(@Schema(example = "422") int code, String message, String field) implements IErrorResponse { }
 
     @Override

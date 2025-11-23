@@ -15,3 +15,9 @@ spring:
       hibernate:
         format_sql: true
     show-sql: true
+
+springdoc:
+  api-docs:
+    resolve-schema-properties: true
+  schema-resolver:
+    use-schema-namespace: true

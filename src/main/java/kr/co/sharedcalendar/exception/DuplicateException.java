@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 public class DuplicateException extends Exception implements IRenderable {
     private final String fieldName;
 
+    @Schema(name = "DuplicateExceptionResponse")
     public record Response(@Schema(example = "400") int status, String message, String field) implements IErrorResponse {}
 
     @Override
