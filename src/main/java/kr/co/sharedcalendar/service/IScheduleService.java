@@ -1,7 +1,9 @@
 package kr.co.sharedcalendar.service;
 
 import kr.co.sharedcalendar.entity.ScheduleEntity;
+import kr.co.sharedcalendar.entity.UserEntity;
 import kr.co.sharedcalendar.exception.ScheduleNotFoundException;
+import kr.co.sharedcalendar.exception.UserNotFoundException;
 import kr.co.sharedcalendar.vo.ScheduleCreateVo;
 import kr.co.sharedcalendar.vo.ScheduleModifyVo;
 
@@ -14,4 +16,16 @@ public interface IScheduleService {
     void softDelete(Long id) throws ScheduleNotFoundException;
 
     ScheduleEntity restore(Long id) throws ScheduleNotFoundException;
+
+    ScheduleEntity invite(
+            UserEntity owner,
+            Long id,
+            Long guestUserId
+    ) throws ScheduleNotFoundException, UserNotFoundException;
+
+    ScheduleEntity revoke(
+            UserEntity owner,
+            Long id,
+            Long guestUserId
+    ) throws ScheduleNotFoundException, UserNotFoundException;
 }

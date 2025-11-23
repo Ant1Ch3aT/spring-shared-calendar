@@ -9,6 +9,7 @@ import kr.co.sharedcalendar.entity.ScheduleEntity;
 import kr.co.sharedcalendar.entity.UserEntity;
 import kr.co.sharedcalendar.exception.ScheduleNotFoundException;
 import kr.co.sharedcalendar.exception.UnauthorizedException;
+import kr.co.sharedcalendar.exception.UserNotFoundException;
 import kr.co.sharedcalendar.response.BasicResponse;
 import kr.co.sharedcalendar.service.IScheduleService;
 import kr.co.sharedcalendar.vo.ScheduleCreateVo;
@@ -113,15 +114,34 @@ public class ScheduleController {
         return new ScheduleResponse(200, Schedule.create(entity));
     }
 
+    public record InviteRequest(@Schema(example = "1") Long userId) {
+    }
+
     @PostMapping("{id}/invite")
     @Operation(summary = "일정에 초대", description = "일정에 다른 계정의 읽기 권한을 부여한다.")
-    public void invite(@PathVariable String id) {
-
+    @ApiResponse(responseCode = "200", description = "일정에 초대 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자 혹은 본인", content = @Content(schema = @Schema(implementation = UserNotFoundException.Response.class)))
+    public ScheduleResponse invite(
+            @Auth UserEntity user,
+            @RequestBody InviteRequest request,
+            @PathVariable Long id
+    ) throws ScheduleNotFoundException, UserNotFoundException {
+        ScheduleEntity entity = service.invite(user, id, request.userId);
+        return new ScheduleResponse(200, Schedule.create(entity));
     }
 
     @PostMapping("{id}/revoke")
     @Operation(summary = "일정에 초대 회수", description = "일정에 다른 계정의 읽기 권한을 회수한다.")
-    public void revoke(@PathVariable String id) {
-
+    @ApiResponse(responseCode = "200", description = "일정에 초대 회수 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자 혹은 본인", content = @Content(schema = @Schema(implementation = UserNotFoundException.Response.class)))
+    public ScheduleResponse revoke(
+            @Auth UserEntity user,
+            @RequestBody InviteRequest request,
+            @PathVariable Long id
+    ) throws UserNotFoundException, ScheduleNotFoundException {
+        ScheduleEntity entity = service.revoke(user, id, request.userId);
+        return new ScheduleResponse(200, Schedule.create(entity));
     }
 }
