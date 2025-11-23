@@ -6,9 +6,10 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.lang.NonNull;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface UserRepository extends CrudRepository<UserEntity, Long> {
-    UserEntity findByLoginId(String loginId);
+    Optional<UserEntity> findByLoginId(String loginId);
 
     List<UserEntity> findByLoginIdStartsWithOrNameStartsWith(
             @NonNull String loginId,

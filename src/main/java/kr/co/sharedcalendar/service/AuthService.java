@@ -41,7 +41,7 @@ public class AuthService implements IAuthService {
 
     @Override
     public long SignIn(SignInVo vo) throws LoginFailException {
-        UserEntity user = repository.findByLoginId(vo.loginId());
+        UserEntity user = repository.findByLoginId(vo.loginId()).orElseThrow(LoginFailException::new);
 
         if (!match(vo.loginPassword(), user.getLoginPassword())) throw new LoginFailException();
 
