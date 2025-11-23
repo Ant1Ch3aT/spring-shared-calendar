@@ -7,7 +7,18 @@ import kr.co.sharedcalendar.exception.UserNotFoundException;
 import kr.co.sharedcalendar.vo.ScheduleCreateVo;
 import kr.co.sharedcalendar.vo.ScheduleModifyVo;
 
+import java.time.Instant;
+import java.util.List;
+
 public interface IScheduleService {
+    List<ScheduleEntity> retrieve(
+            UserEntity user,
+            Instant startAt,
+            Instant endAt
+    );
+
+    List<ScheduleEntity> findDeletedAll(UserEntity user);
+
     ScheduleEntity findById(
             Long id,
             UserEntity user,

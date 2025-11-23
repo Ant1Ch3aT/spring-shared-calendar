@@ -15,6 +15,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +25,35 @@ public class ScheduleService implements IScheduleService {
     private final ScheduleRepository repository;
     private final ScheduleMemberRepository memberRepository;
     private final UserRepository userRepository;
+
+    @Override
+    public List<ScheduleEntity> retrieve(
+            UserEntity user,
+            Instant startAt,
+            Instant endAt
+    ) {
+        List<ScheduleEntity> mySchedule = repository.findByStartAtBeforeAndEndAtAfterAndDeletedAtNullAndUser(
+                startAt,
+                endAt,
+                user
+        );
+        List<ScheduleEntity> invitedSchedule = repository.findByStartAtBeforeAndEndAtAfterAndMembers_UserAndDeletedAtNull(
+                startAt,
+                endAt,
+                user
+        );
+
+        return Stream.concat(
+                        mySchedule.stream(),
+                        invitedSchedule.stream()
+                ).sorted(Comparator.comparing(ScheduleEntity::getStartAt))
+                .toList();
+    }
+
+    @Override
+    public List<ScheduleEntity> findDeletedAll(UserEntity user) {
+        return repository.findByUserOrderByDeletedAtDesc(user);
+    }
 
     @Override
     public ScheduleEntity findById(

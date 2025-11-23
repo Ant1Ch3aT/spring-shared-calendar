@@ -33,7 +33,8 @@ public class ScheduleController {
             String name,
             String description,
             Instant startAt,
-            Instant endAt
+            Instant endAt,
+            @Schema(description = "삭제된 시각 삭제되지 않은 경우 null", nullable = true) Instant deletedAt
     ) {
         public static Schedule create(ScheduleEntity entity) {
             return new Schedule(
@@ -43,7 +44,10 @@ public class ScheduleController {
                             .toList(),
                     User.create(entity.getUser()),
                     entity.getName(),
-                    entity.getDescription(), entity.getStartAt(), entity.getEndAt()
+                    entity.getDescription(),
+                    entity.getStartAt(),
+                    entity.getEndAt(),
+                    entity.getDeletedAt()
             );
         }
     }
@@ -61,12 +65,41 @@ public class ScheduleController {
     public record ScheduleResponse(@Schema(example = "200") int code, Schedule schedule) {
     }
 
+    public record ScheduleCollectResponse(@Schema(example = "200") int code, List<Schedule> schedules) {
+    }
+
     @GetMapping
-    @Operation(summary = "검색", description = "일정을 검색한다.")
-    public void retrieve(
+    @Operation(summary = "검색", description = "일정 시작일 순서대로 일정을 검색한다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(schema = @Schema(implementation = ScheduleCollectResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
+    public ScheduleCollectResponse retrieve(
+            @Auth UserEntity user,
             @RequestParam @Schema(description = "startAt 보다 이후에 종료한 일정조회") Instant startAt,
             @RequestParam @Schema(description = "endAt 보다 이전에 시작한 일정조회") Instant endAt
     ) {
+        return new ScheduleCollectResponse(
+                200,
+                service.retrieve(user, startAt, endAt)
+                        .stream()
+                        .map(Schedule::create)
+                        .toList()
+        );
+    }
+
+    @GetMapping("deleted")
+    @Operation(summary = "휴지통", description = "최근 삭제된 순서대로 삭제된 일정을 조회한다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공", content = @Content(schema = @Schema(implementation = ScheduleCollectResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
+    public ScheduleCollectResponse retrieveDeleted(
+            @Auth UserEntity user
+    ) {
+        return new ScheduleCollectResponse(
+                200,
+                service.findDeletedAll(user)
+                        .stream()
+                        .map(Schedule::create)
+                        .toList()
+        );
     }
 
     public record SchedulePayloadRequest(
@@ -97,6 +130,7 @@ public class ScheduleController {
     @GetMapping("{id}")
     @Operation(summary = "조회", description = "ID로 일정을 조회한다.")
     @ApiResponse(responseCode = "200", description = "일정 조회 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 접근 불가능한 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     public ScheduleResponse find(
             @PathVariable Long id,
@@ -109,6 +143,7 @@ public class ScheduleController {
     @PostMapping("{id}")
     @Operation(summary = "수정", description = "일정을 수정한다.")
     @ApiResponse(responseCode = "200", description = "일정 수정 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     public ScheduleResponse modify(
             @RequestBody SchedulePayloadRequest request,
@@ -130,6 +165,7 @@ public class ScheduleController {
     @DeleteMapping("{id}")
     @Operation(summary = "삭제", description = "일정을 삭제한다.")
     @ApiResponse(responseCode = "200", description = "일정 삭제 성공", content = @Content(schema = @Schema(implementation = BasicResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     public BasicResponse delete(
             @Auth UserEntity user,
@@ -143,6 +179,7 @@ public class ScheduleController {
     @PostMapping("{id}/restore")
     @Operation(summary = "복구", description = "삭제된 일정을 복구한다.")
     @ApiResponse(responseCode = "200", description = "일정 복구 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     public ScheduleResponse restore(
             @Auth UserEntity user,
@@ -158,6 +195,7 @@ public class ScheduleController {
     @PostMapping("{id}/invite")
     @Operation(summary = "일정에 초대", description = "일정에 다른 계정의 읽기 권한을 부여한다.")
     @ApiResponse(responseCode = "200", description = "일정에 초대 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자 혹은 본인", content = @Content(schema = @Schema(implementation = UserNotFoundException.Response.class)))
     public ScheduleResponse invite(
@@ -172,6 +210,7 @@ public class ScheduleController {
     @PostMapping("{id}/revoke")
     @Operation(summary = "일정에 초대 회수", description = "일정에 다른 계정의 읽기 권한을 회수한다.")
     @ApiResponse(responseCode = "200", description = "일정에 초대 회수 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
     @ApiResponse(responseCode = "404", description = "존재하지 않는 사용자 혹은 본인", content = @Content(schema = @Schema(implementation = UserNotFoundException.Response.class)))
     public ScheduleResponse revoke(

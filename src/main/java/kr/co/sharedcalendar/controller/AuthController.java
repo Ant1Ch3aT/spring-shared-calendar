@@ -10,6 +10,7 @@ import kr.co.sharedcalendar.entity.UserEntity;
 import kr.co.sharedcalendar.exception.DuplicateException;
 import kr.co.sharedcalendar.exception.InvalidRequestException;
 import kr.co.sharedcalendar.exception.LoginFailException;
+import kr.co.sharedcalendar.exception.UnauthorizedException;
 import kr.co.sharedcalendar.response.BasicResponse;
 import kr.co.sharedcalendar.service.IAuthService;
 import kr.co.sharedcalendar.vo.SignInVo;
@@ -72,6 +73,7 @@ public class AuthController {
     @GetMapping("@me")
     @Operation(summary = "로그인된 회원 조회", description = "로그인된 회원 조회을 시도한다.")
     @ApiResponse(responseCode = "200", description = "회원가입 성공", content = @Content(schema = @Schema(implementation = UserResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
     public UserResponse me(@Auth UserEntity user) {
         return new UserResponse(
                 200,
