@@ -1,10 +1,12 @@
 package kr.co.sharedcalendar.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
-import kr.co.sharedcalendar.response.HealthResponse;
+import kr.co.sharedcalendar.response.DefaultErrorResponse;
+import kr.co.sharedcalendar.response.IErrorResponse;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,5 +29,24 @@ public class HelpController {
         return new HealthResponse(
                 200, true, Duration.between(Instant.now(), bootAt)
         );
+    }
+
+    public record HealthResponse(
+            int code,
+            boolean health,
+            Duration uptime
+    ) {
+    }
+
+    @Operation(summary = "샘플 데이터 생성", description = "샘플 데이터 생성.")
+    @PostMapping("/mock")
+    public MockResponse mock() {
+        return new MockResponse(200, true);
+    }
+
+    public record MockResponse(
+            int code,
+            boolean health
+    ) {
     }
 }

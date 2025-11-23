@@ -11,7 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.Instant;
 
 @Entity
-@Table(name = "users")
+@Table(name = "user")
 @Builder
 @Getter
 @AllArgsConstructor
@@ -21,20 +21,20 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(length = 20)
+    @Column(length = 20, nullable = false)
     private String name;
 
-    @Column(length = 20, unique = true)
+    @Column(length = 20, unique = true, nullable = false)
     private String loginId;
 
-    @Column(length = 300)
+    @Column(length = 300, nullable = false)
     private String loginPassword;
 
-    @Column
+    @Column(nullable = false)
     @CreationTimestamp
     private Instant createdAt;
 
     @UpdateTimestamp
-    @Column
+    @Column(nullable = false)
     private Instant updatedAt;
 }

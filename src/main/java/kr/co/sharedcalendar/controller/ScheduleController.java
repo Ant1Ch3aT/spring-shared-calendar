@@ -1,0 +1,127 @@
+package kr.co.sharedcalendar.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import kr.co.sharedcalendar.auth.Auth;
+import kr.co.sharedcalendar.entity.ScheduleEntity;
+import kr.co.sharedcalendar.entity.UserEntity;
+import kr.co.sharedcalendar.exception.ScheduleNotFoundException;
+import kr.co.sharedcalendar.exception.UnauthorizedException;
+import kr.co.sharedcalendar.response.BasicResponse;
+import kr.co.sharedcalendar.service.IScheduleService;
+import kr.co.sharedcalendar.vo.ScheduleCreateVo;
+import kr.co.sharedcalendar.vo.ScheduleModifyVo;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
+
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/api/schedules")
+public class ScheduleController {
+    private final IScheduleService service;
+
+    public record Schedule(String name, String description, Instant startAt, Instant endAt) {
+        public static Schedule create(ScheduleEntity entity) {
+            return new Schedule(entity.getName(), entity.getDescription(), entity.getStartAt(), entity.getEndAt());
+        }
+    }
+
+    public record ScheduleResponse(@Schema(example = "200") int code, Schedule schedule) {
+    }
+
+    @GetMapping
+    @Operation(summary = "검색", description = "일정을 검색한다.")
+    public void retrieve(
+            @RequestParam @Schema(description = "startAt 보다 이후에 종료한 일정조회") Instant startAt,
+            @RequestParam @Schema(description = "endAt 보다 이전에 시작한 일정조회") Instant endAt
+    ) {
+    }
+
+    public record SchedulePayloadRequest(@Schema(example = "기말고사") String name,
+                                         @Schema(example = "기말고사가 밉다. 그래도 하긴 해야지....") String description,
+                                         Instant startAt, Instant endAt) {
+    }
+
+    @PostMapping
+    @Operation(summary = "생성", description = "일정을 생성한다.")
+    @ApiResponse(responseCode = "200", description = "일정 생성 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "401", description = "로그인 만료됨", content = @Content(schema = @Schema(implementation = UnauthorizedException.Response.class)))
+    public ScheduleResponse create(
+            @RequestBody SchedulePayloadRequest request,
+            @Auth UserEntity user
+    ) {
+        ScheduleCreateVo vo = new ScheduleCreateVo(
+                user,
+                request.name(),
+                request.description(),
+                request.startAt(),
+                request.endAt()
+        );
+        ScheduleEntity entity = service.create(vo);
+        return new ScheduleResponse(200, Schedule.create(entity));
+    }
+
+    @GetMapping("{id}")
+    @Operation(summary = "조회", description = "ID로 일정을 조회한다.")
+    @ApiResponse(responseCode = "200", description = "일정 조회 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 접근 불가능한 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    public ScheduleResponse find(@PathVariable Long id) throws ScheduleNotFoundException {
+        return new ScheduleResponse(200, Schedule.create(service.findById(id)));
+    }
+
+    @PostMapping("{id}")
+    @Operation(summary = "수정", description = "일정을 수정한다.")
+    @ApiResponse(responseCode = "200", description = "일정 수정 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    public ScheduleResponse modify(
+            @RequestBody SchedulePayloadRequest request,
+            @Auth UserEntity user,
+            @PathVariable Long id
+    ) throws ScheduleNotFoundException {
+        ScheduleModifyVo vo = new ScheduleModifyVo(
+                id,
+                user,
+                request.name(),
+                request.description(),
+                request.startAt(),
+                request.endAt()
+        );
+        ScheduleEntity entity = service.modify(vo);
+        return new ScheduleResponse(200, Schedule.create(entity));
+    }
+
+    @DeleteMapping("{id}")
+    @Operation(summary = "삭제", description = "일정을 삭제한다.")
+    @ApiResponse(responseCode = "200", description = "일정 삭제 성공", content = @Content(schema = @Schema(implementation = BasicResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    public BasicResponse delete(@PathVariable Long id) throws ScheduleNotFoundException {
+        service.softDelete(id);
+
+        return new BasicResponse(200, true);
+    }
+
+    @PostMapping("{id}/restore")
+    @Operation(summary = "복구", description = "삭제된 일정을 복구한다.")
+    @ApiResponse(responseCode = "200", description = "일정 복구 성공", content = @Content(schema = @Schema(implementation = ScheduleResponse.class)))
+    @ApiResponse(responseCode = "404", description = "존재하지 않는 일정 혹은 수정 권한이 없는 일정", content = @Content(schema = @Schema(implementation = ScheduleNotFoundException.Response.class)))
+    public ScheduleResponse restore(@PathVariable Long id) throws ScheduleNotFoundException {
+        ScheduleEntity entity = service.restore(id);
+        return new ScheduleResponse(200, Schedule.create(entity));
+    }
+
+    @PostMapping("{id}/invite")
+    @Operation(summary = "일정에 초대", description = "일정에 다른 계정의 읽기 권한을 부여한다.")
+    public void invite(@PathVariable String id) {
+
+    }
+
+    @PostMapping("{id}/revoke")
+    @Operation(summary = "일정에 초대 회수", description = "일정에 다른 계정의 읽기 권한을 회수한다.")
+    public void revoke(@PathVariable String id) {
+
+    }
+}
